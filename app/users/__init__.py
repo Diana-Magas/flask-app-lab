@@ -7,4 +7,4 @@ users_bp = Blueprint(
     template_folder="templates",
 )
 
-from . import views
+from . import views, social_views  # noqa: E402, F401

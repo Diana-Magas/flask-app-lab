@@ -74,6 +74,50 @@
             </a>
           </li>
 
+          <li class="nav-item dropdown" id="notifDropdownWrap">
+            <a
+              class="nav-link position-relative d-flex align-items-center"
+              href="#"
+              id="notifBellBtn"
+              role="button"
+              data-bs-toggle="dropdown"
+              aria-expanded="false"
+              data-feed-url="{{ url_for('users.notifications_feed') }}"
+              data-read-url="{{ url_for('users.mark_notifications_read') }}"
+            >
+              <i class="bi bi-bell fs-6"></i>
+              <span
+                class="badge rounded-pill bg-danger ms-1 d-none"
+                id="notifBadge"
+                >0</span
+              >
+            </a>
+
+            <div
+              class="dropdown-menu dropdown-menu-end p-2 shadow"
+              aria-labelledby="notifBellBtn"
+              style="width: 320px; max-height: 380px; overflow-y: auto"
+            >
+              <div
+                class="d-flex justify-content-between align-items-center px-2 pb-2 mb-1 border-bottom"
+              >
+                <span class="fw-semibold small">Сповіщення</span>
+                <button
+                  type="button"
+                  class="btn btn-link btn-sm p-0 text-decoration-none"
+                  id="notifMarkAllBtn"
+                >
+                  Прочитати всі
+                </button>
+              </div>
+              <div id="notifList" class="d-flex flex-column gap-1">
+                <p class="text-muted small text-center my-3 mb-0">
+                  Завантаження...
+                </p>
+              </div>
+            </div>
+          </li>
+
           <li class="nav-item ms-lg-2">
             <form
               method="POST"

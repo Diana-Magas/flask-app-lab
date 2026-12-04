@@ -1,75 +1,113 @@
-from datetime import datetime, timedelta, timezone
-
-import sqlalchemy as sa
-from flask import render_template, redirect, url_for, flash, abort, request
-from flask_login import login_required, current_user
-from flask_wtf import FlaskForm
-from wtforms import SubmitField
+from flask import jsonify, request, url_for
+from flask_login import current_user, login_required
 
 from app import db
 from . import users_bp
-from .models import User
-
-PER_PAGE = 5
-ONLINE_MINUTES = 5
+from .models import Notification
 
 
-class EmptyForm(FlaskForm):
-    submit = SubmitField('Submit')
-
-
-@users_bp.app_context_processor
-def inject_empty_form():
-    return {'empty_form': EmptyForm()}
-
-
-@users_bp.before_app_request
-def update_last_seen():
-    if request.endpoint == 'static':
-        return
-    if current_user.is_authenticated:
-        now = datetime.now(timezone.utc)
-        last_seen = current_user.last_seen
-        if last_seen is not None and last_seen.tzinfo is None:
-            last_seen = last_seen.replace(tzinfo=timezone.utc)
-        if not last_seen or (now - last_seen) > timedelta(minutes=1):
-            current_user.last_seen = now
-            db.session.commit()
-
-
-def get_user_or_404(username):
-    user = db.session.scalar(db.select(User).where(User.username == username))
-    if user is None:
-        abort(404)
-    return user
-
-
-@users_bp.route('/follow/<string:username>', methods=['POST'])
-@login_required
-def follow_user(username):
-    form = EmptyForm()
-    user = get_user_or_404(username)
-    if form.validate_on_submit():
-        if user.id == current_user.id:
-            flash('Не можна підписатися на себе.', 'warning')
-        else:
-            current_user.follow(user)
-            db.session.commit()
-            flash(f'Ви підписались на {user.username}.', 'success')
+def _serialize_notification(notif: Notification) -> dict:
+    actor_name = f"@{notif.actor.username}" if notif.actor else "Хтось"
+    if notif.kind == "follow":
+        text = f"{actor_name} підписався(-лась) на вас"
+        target_url = (
+            url_for("users.public_profile", username=notif.actor.username)
+            if notif.actor
+            else "#"
+        )
+    elif notif.kind == "like":
+        post_title = notif.post.title if notif.post else "пост"
+        text = f"{actor_name} вподобав(-ла) «{post_title}»"
+        target_url = (
+            url_for("posts.detail_post", id=notif.post_id)
+            if notif.post_id
+            else "#"
+        )
+    elif notif.kind == "comment":
+        post_title = notif.post.title if notif.post else "пост"
+        text = f"{actor_name} прокоментував(-ла) «{post_title}»"
+        target_url = (
+            url_for("posts.detail_post", id=notif.post_id)
+            if notif.post_id
+            else "#"
+        )
     else:
-        flash('Не вдалося підтвердити запит. Спробуйте ще раз.', 'danger')
-    return redirect(url_for('users.public_profile', username=username))
+        text = "Нове сповіщення"
+        target_url = "#"
+
+    return {
+        "id": notif.id,
+        "text": text,
+        "url": target_url,
+        "is_read": notif.is_read,
+        "created_at": notif.created_at.strftime("%d.%m %H:%M") if notif.created_at else "",
+    }
 
 
-@users_bp.route('/unfollow/<string:username>', methods=['POST'])
+@users_bp.route("/notifications/feed", methods=["GET"])
 @login_required
-def unfollow_user(username):
-    form = EmptyForm()
-    user = get_user_or_404(username)
-    if form.validate_on_submit():
-        current_user.unfollow(user)
+def notifications_feed():
+    stmt = (
+        db.select(Notification)
+        .where(Notification.recipient_id == current_user.id)
+        .order_by(Notification.created_at.desc())
+        .limit(15)
+    )
+    items = db.session.scalars(stmt).all()
+
+    unread_count = (
+        db.session.scalar(
+            db.select(db.func.count())
+            .select_from(Notification)
+            .where(
+                Notification.recipient_id == current_user.id,
+                Notification.is_read.is_(False),
+            )
+        )
+        or 0
+    )
+
+    return jsonify({
+        "unread_count": unread_count,
+        "notifications": [_serialize_notification(n) for n in items],
+    })
+
+
+@users_bp.route("/notifications/read", methods=["POST"])
+@login_required
+def mark_notifications_read():
+    notif_id = None
+    if request.is_json and isinstance(request.get_json(silent=True), dict):
+        notif_id = request.get_json(silent=True).get("id")
+    elif request.form.get("id"):
+        notif_id = request.form.get("id")
+
+    if notif_id is not None:
+        notif = db.session.get(Notification, int(notif_id))
+        if notif and notif.recipient_id == current_user.id:
+            notif.is_read = True
+            db.session.commit()
+    else:
+        db.session.execute(
+            db.update(Notification)
+            .where(
+                Notification.recipient_id == current_user.id,
+                Notification.is_read.is_(False),
+            )
+            .values(is_read=True)
+        )
         db.session.commit()
-        flash(f'Ви відписались від {user.username}.', 'info')
-    else:
-        flash('Не вдалося підтвердити запит. Спробуйте ще раз.', 'danger')
-    return redirect(url_for('users.public_profile', username=username))
+
+    unread_count = (
+        db.session.scalar(
+            db.select(db.func.count())
+            .select_from(Notification)
+            .where(
+                Notification.recipient_id == current_user.id,
+                Notification.is_read.is_(False),
+            )
+        )
+        or 0
+    )
+
+    return jsonify({"unread_count": unread_count})

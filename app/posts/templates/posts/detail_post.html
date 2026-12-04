@@ -3,8 +3,10 @@
   rel="stylesheet"
   href="{{ url_for('posts.static', filename='css/posts.css') }}"
 />
-{% endblock %} {% block content %}
-<article class="post-detail">
+{% endblock %} {% block content %} {% set is_liked = post.id in liked_post_ids
+%} {% set is_bookmarked = post.id in bookmarked_post_ids %}
+
+<article class="post-detail post-detail-container">
   {% if post.image %}
   <img
     src="{{ url_for('static', filename='uploads/posts/' ~ post.image) }}"
@@ -35,22 +37,127 @@
     {% endfor %}
   </p>
 
-  <a
-    href="{{ url_for('posts.update_post', id=post.id) }}"
-    class="btn btn-warning"
-    >Edit</a
-  >
+  <div class="post-actions">
+    <button
+      type="button"
+      class="like-btn {% if is_liked %}is-liked{% endif %}"
+      data-like-btn
+      data-like-url="{{ url_for('posts.toggle_like', id=post.id) }}"
+      aria-pressed="{{ 'true' if is_liked else 'false' }}"
+    >
+      <span class="like-icon">{% if is_liked %}♥{% else %}♡{% endif %}</span>
+      <span data-like-count>{{ post.liked_by | length }}</span>
+    </button>
 
-  <form
-    action="{{ url_for('posts.delete_post', id=post.id) }}"
-    method="POST"
-    style="display: inline"
-  >
-    <button type="submit" class="btn btn-danger">Delete</button>
-  </form>
+    <button
+      type="button"
+      class="bookmark-btn {% if is_bookmarked %}is-bookmarked{% endif %}"
+      data-bookmark-btn
+      data-bookmark-url="{{ url_for('posts.toggle_bookmark', id=post.id) }}"
+      aria-pressed="{{ 'true' if is_bookmarked else 'false' }}"
+    >
+      <span class="bookmark-icon"
+        >{% if is_bookmarked %}★{% else %}☆{% endif %}</span
+      >
+      <span data-bookmark-label
+        >{% if is_bookmarked %}В обраному{% else %}В обране{% endif %}</span
+      >
+    </button>
 
-  <a href="{{ url_for('posts.all_posts') }}" class="btn btn-secondary">
-    Back
-  </a>
+    <a
+      href="{{ url_for('posts.update_post', id=post.id) }}"
+      class="btn btn-warning"
+      >Edit</a
+    >
+
+    <a
+      href="{{ url_for('posts.delete_post', id=post.id) }}"
+      class="btn btn-danger"
+      >Delete</a
+    >
+
+    <a href="{{ url_for('posts.all_posts') }}" class="btn btn-secondary">
+      Back
+    </a>
+  </div>
 </article>
+
+<section class="mt-4 post-detail-container" id="comments-section">
+  <h3 class="h5 mb-3">
+    Коментарі (<span data-comments-count>{{ post.comments | length }}</span>)
+  </h3>
+
+  {% if current_user.is_authenticated %}
+  <form
+    id="comment-form"
+    action="{{ url_for('posts.add_comment', id=post.id) }}"
+    method="POST"
+    class="mb-4"
+  >
+    {{ comment_form.hidden_tag() }}
+    <div class="mb-2">
+      {{ comment_form.body(class="form-control", id="comment-body",
+      maxlength="500") }}
+    </div>
+    <div class="text-danger small mb-2 d-none" id="comment-error"></div>
+    <button
+      type="submit"
+      class="btn btn-social-primary btn-sm"
+      id="comment-submit"
+    >
+      Додати коментар
+    </button>
+  </form>
+  {% else %}
+  <p class="text-muted small mb-4">
+    <a
+      href="{{ url_for('users.login', next=url_for('posts.detail_post', id=post.id)) }}"
+      >Увійдіть</a
+    >, щоб залишити коментар.
+  </p>
+  {% endif %}
+
+  <div id="comments-list" class="d-flex flex-column gap-2">
+    {% for comment in post.comments %} {% set can_delete =
+    current_user.is_authenticated and (comment.user_id == current_user.id or
+    post.user_id == current_user.id) %}
+    <div class="border rounded p-3 bg-white" data-comment-id="{{ comment.id }}">
+      <div
+        class="d-flex justify-content-between align-items-center mb-1 small text-muted"
+      >
+        <div>
+          {% if comment.author %}
+          <a
+            href="{{ url_for('users.public_profile', username=comment.author.username) }}"
+            class="fw-medium text-decoration-none"
+          >
+            @{{ comment.author.username }}
+          </a>
+          {% else %}
+          <span>Користувач</span>
+          {% endif %} ·
+          <span>{{ comment.created_at.strftime('%d.%m.%Y %H:%M') }}</span>
+        </div>
+        {% if can_delete %}
+        <button
+          type="button"
+          class="btn btn-link text-danger p-0 small text-decoration-none"
+          data-delete-comment-url="{{ url_for('posts.delete_comment', comment_id=comment.id) }}"
+        >
+          Видалити
+        </button>
+        {% endif %}
+      </div>
+      <p class="mb-0" style="white-space: pre-line">{{ comment.body }}</p>
+    </div>
+    {% else %}
+    <p class="text-muted small mb-0" id="no-comments-msg">
+      Коментарів ще немає.
+    </p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %} {% block scripts %}
+<script src="{{ url_for('posts.static', filename='js/post_reactions.js') }}"></script>
+<script src="{{ url_for('posts.static', filename='js/post_comments.js') }}"></script>
 {% endblock %}

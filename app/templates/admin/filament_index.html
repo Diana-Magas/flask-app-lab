@@ -1,0 +1,342 @@
+{% extends 'base.html' %} {% block css %}
+<style>
+  .filament-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .filament-kpi-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+  }
+  .filament-kpi-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.15;
+    color: #0f172a;
+  }
+  .filament-badge-amber {
+    background-color: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fde68a;
+  }
+  .filament-badge-emerald {
+    background-color: #d1fae5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+  }
+</style>
+{% endblock %} {% block content %}
+<div
+  id="filamentAnalyticsData"
+  class="d-none"
+  data-day-labels="{{ day_labels | tojson }}"
+  data-daily-counts="{{ daily_post_counts | tojson }}"
+  data-cat-labels="{{ category_labels | tojson }}"
+  data-cat-values="{{ category_values | tojson }}"
+></div>
+
+<div
+  class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4"
+>
+  <div>
+    <span class="badge filament-badge-amber rounded-pill px-3 py-1 mb-1">
+      Filament-style Dashboard
+    </span>
+    <h1 class="h3 fw-bold mb-0">Панель керування</h1>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a
+      href="{{ url_for('posts.all_posts') }}"
+      class="btn btn-outline-secondary btn-sm"
+    >
+      На сайт
+    </a>
+    <a
+      href="{{ url_for('user.index_view') }}"
+      class="btn btn-outline-primary btn-sm"
+    >
+      Користувачі
+    </a>
+    <a href="{{ url_for('post.index_view') }}" class="btn btn-primary btn-sm">
+      Керувати постами
+    </a>
+    <a
+      href="{{ url_for('comment.index_view') }}"
+      class="btn btn-outline-secondary btn-sm"
+    >
+      Коментарі
+    </a>
+    <a
+      href="{{ url_for('tag.index_view') }}"
+      class="btn btn-outline-secondary btn-sm"
+    >
+      Теги
+    </a>
+    <a
+      href="{{ url_for('notification.index_view') }}"
+      class="btn btn-outline-secondary btn-sm"
+    >
+      Сповіщення
+    </a>
+  </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="filament-card p-3 h-100">
+      <div class="filament-kpi-label mb-1">Користувачі</div>
+      <div class="filament-kpi-value">{{ total_users }}</div>
+      <div class="small text-muted mt-1">Зареєстровано в системі</div>
+    </div>
+  </div>
+
+  <div class="col-6 col-lg-3">
+    <div class="filament-card p-3 h-100">
+      <div class="filament-kpi-label mb-1">Пости</div>
+      <div class="filament-kpi-value">{{ total_posts }}</div>
+      <div class="mt-1">
+        <span class="badge filament-badge-emerald rounded-pill">
+          Активних: {{ active_posts }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-6 col-lg-3">
+    <div class="filament-card p-3 h-100">
+      <div class="filament-kpi-label mb-1">Коментарі</div>
+      <div class="filament-kpi-value">{{ total_comments }}</div>
+      <div class="small text-muted mt-1">Усього обговорень</div>
+    </div>
+  </div>
+
+  <div class="col-6 col-lg-3">
+    <div class="filament-card p-3 h-100">
+      <div class="filament-kpi-label mb-1">Непрочитані сповіщення</div>
+      <div class="filament-kpi-value">{{ unread_notifications }}</div>
+      <div class="small text-muted mt-1">Активна черга</div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-7">
+    <div class="filament-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-semibold mb-0">Публікації за останні 7 днів</h2>
+        <span class="text-muted small">Динаміка постів</span>
+      </div>
+      <div style="height: 260px">
+        <canvas id="postsDailyChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="filament-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-semibold mb-0">Пости за категоріями</h2>
+        <span class="text-muted small">Розподіл</span>
+      </div>
+      <div style="height: 260px">
+        <canvas id="postsCategoryChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Activity Tables -->
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="filament-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-semibold mb-0">Останні пости</h2>
+        <a
+          href="{{ url_for('post.index_view') }}"
+          class="small text-decoration-none"
+        >
+          Усі пости →
+        </a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Заголовок</th>
+              <th>Автор</th>
+              <th>Категорія</th>
+              <th>Статус</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in latest_posts %}
+            <tr>
+              <td class="fw-medium">{{ p.title }}</td>
+              <td class="text-muted small">
+                {{ p.user.username if p.user else '—' }}
+              </td>
+              <td>
+                <span class="badge bg-light text-dark border"
+                  >{{ p.category or 'other' }}</span
+                >
+              </td>
+              <td>
+                {% if p.is_active %}
+                <span class="badge filament-badge-emerald">Активний</span>
+                {% else %}
+                <span class="badge bg-secondary">Прихований</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="4" class="text-muted text-center py-3">
+                Постів ще немає
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="filament-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-semibold mb-0">Нові користувачі</h2>
+        <a
+          href="{{ url_for('user.index_view') }}"
+          class="small text-decoration-none"
+        >
+          Усі користувачі →
+        </a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Користувач</th>
+              <th>Роль</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in latest_users %}
+            <tr>
+              <td>
+                <div class="fw-medium">{{ u.username }}</div>
+                <div class="text-muted small">{{ u.email }}</div>
+              </td>
+              <td>
+                <span
+                  class="badge {{ 'filament-badge-amber' if u.role == 'admin' else 'bg-light text-dark border' }}"
+                >
+                  {{ u.role }}
+                </span>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="2" class="text-muted text-center py-3">
+                Користувачів ще немає
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %} {% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const dataEl = document.getElementById("filamentAnalyticsData");
+    if (!dataEl || typeof Chart === "undefined") return;
+
+    const parseAttr = (attrName, fallback) => {
+      try {
+        return JSON.parse(dataEl.getAttribute(attrName) || "[]");
+      } catch (_err) {
+        return fallback;
+      }
+    };
+
+    const dayLabels = parseAttr("data-day-labels", []);
+    const dailyCounts = parseAttr("data-daily-counts", []);
+    const catLabels = parseAttr("data-cat-labels", []);
+    const catValues = parseAttr("data-cat-values", []);
+
+    const dailyCanvas = document.getElementById("postsDailyChart");
+    if (dailyCanvas) {
+      new Chart(dailyCanvas, {
+        type: "bar",
+        data: {
+          labels: dayLabels,
+          datasets: [
+            {
+              label: "Кількість постів",
+              data: dailyCounts,
+              backgroundColor: "rgba(217, 119, 6, 0.75)",
+              borderColor: "rgb(180, 83, 9)",
+              borderWidth: 1,
+              borderRadius: 6,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { precision: 0 },
+            },
+          },
+          plugins: {
+            legend: { display: false },
+          },
+        },
+      });
+    }
+
+    const catCanvas = document.getElementById("postsCategoryChart");
+    if (catCanvas) {
+      new Chart(catCanvas, {
+        type: "doughnut",
+        data: {
+          labels: catLabels,
+          datasets: [
+            {
+              data: catValues,
+              backgroundColor: [
+                "#d97706",
+                "#0ea5e9",
+                "#10b981",
+                "#6366f1",
+                "#f43f5e",
+              ],
+              borderWidth: 1,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "bottom" },
+          },
+        },
+      });
+    }
+  });
+</script>
+{% endblock %}

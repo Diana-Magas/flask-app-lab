@@ -54,15 +54,18 @@ def create_app(config_name='development'):
 
     from .users import users_bp
     app.register_blueprint(users_bp)
-    from .users.models import User
+    from .users.models import Notification, User  # noqa: F401
 
     from .products import products_bp
     app.register_blueprint(products_bp)
-    from .products.models import Product
+    from .products.models import Product  # noqa: F401
 
     from .posts import post_bp
     app.register_blueprint(post_bp, url_prefix='/posts')
-    from .posts.models import Post, Tag
+    from .posts.models import Comment, Post, Tag  # noqa: F401
+
+    from .admin import init_admin
+    init_admin(app)
 
     @app.errorhandler(404)
     def not_found(e):

@@ -100,3 +100,41 @@
     border-color: var(--denim-dark);
     color: #fff;
 }
+.like-btn,
+.bookmark-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--chocolate);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    transition: transform 0.12s ease, background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.like-btn:hover,
+.bookmark-btn:hover {
+    border-color: var(--denim);
+}
+
+.like-btn:active,
+.bookmark-btn:active {
+    transform: scale(0.96);
+}
+
+.like-btn.is-liked {
+    border-color: #c92a42;
+    background: #fff1f3;
+    color: #b01d34;
+    font-weight: 600;
+}
+
+.bookmark-btn.is-bookmarked {
+    border-color: var(--denim-dark);
+    background: rgba(58, 92, 122, 0.12);
+    color: var(--denim-dark);
+    font-weight: 600;
+}

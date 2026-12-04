@@ -2,19 +2,27 @@ from datetime import datetime, timedelta, timezone
 
 import sqlalchemy as sa
 from flask import (
-    request, redirect, url_for, render_template,
-    flash, current_app, abort,
+    abort,
+    current_app,
+    flash,
+    redirect,
+    render_template,
+    request,
+    url_for,
 )
 from flask_login import (
-    login_user, logout_user, login_required, current_user,
+    current_user,
+    login_required,
+    login_user,
+    logout_user,
 )
 from flask_wtf import FlaskForm
 from wtforms import SubmitField
 
 from app import db
 from . import users_bp
-from .forms import RegistrationForm, LoginForm, EditProfileForm
-from .models import User
+from .forms import EditProfileForm, LoginForm, RegistrationForm
+from .models import User, create_notification
 from .utils import save_avatar
 
 PER_PAGE = 5
@@ -41,7 +49,7 @@ def update_last_seen():
         if last_seen is not None and last_seen.tzinfo is None:
             last_seen = last_seen.replace(tzinfo=timezone.utc)
         if not last_seen or (now - last_seen) > timedelta(minutes=1):
-            current_user.last_seen = now
+            current_user.last_seen = now.replace(tzinfo=None)
             db.session.commit()
 
 
@@ -129,10 +137,12 @@ def edit_profile():
             current_user.avatar = save_avatar(form.avatar.data)
         db.session.commit()
         flash("Профіль оновлено!", "success")
-        return redirect(url_for("users.public_profile",
-                                username=current_user.username))
-    return render_template("users/edit_profile.html", form=form,
-                           title="Редагувати профіль")
+        return redirect(
+            url_for("users.public_profile", username=current_user.username)
+        )
+    return render_template(
+        "users/edit_profile.html", form=form, title="Редагувати профіль"
+    )
 
 
 @users_bp.route("/user/<string:username>")
@@ -161,7 +171,10 @@ def public_profile(username):
         posts = pagination.items
     elif tab == "feed" and hasattr(current_user, "followed_posts"):
         pagination = db.paginate(
-            current_user.followed_posts(), page=page, per_page=PER_PAGE, error_out=False
+            current_user.followed_posts(),
+            page=page,
+            per_page=PER_PAGE,
+            error_out=False,
         )
         posts = pagination.items
     elif tab == "followers":
@@ -177,7 +190,9 @@ def public_profile(username):
     last_seen = user.last_seen
     if last_seen is not None and last_seen.tzinfo is None:
         last_seen = last_seen.replace(tzinfo=timezone.utc)
-    is_online = bool(last_seen and (now - last_seen) < timedelta(minutes=ONLINE_MINUTES))
+    is_online = bool(
+        last_seen and (now - last_seen) < timedelta(minutes=ONLINE_MINUTES)
+    )
 
     is_following = (
         current_user.is_authenticated
@@ -211,6 +226,11 @@ def follow_user(username):
             flash("Не можна підписатися на себе.", "warning")
         else:
             current_user.follow(user)
+            create_notification(
+                recipient_id=user.id,
+                actor_id=current_user.id,
+                kind="follow",
+            )
             db.session.commit()
             flash(f"Ви підписались на {user.username}.", "success")
     else:

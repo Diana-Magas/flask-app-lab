@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 import sqlalchemy as sa
@@ -10,7 +10,7 @@ from app import db
 post_tags = db.Table(
     'post_tags',
     db.Column('post_id', db.Integer, db.ForeignKey('posts.id'), primary_key=True),
-    db.Column('tag_id', db.Integer, db.ForeignKey('tags.id'), primary_key=True)
+    db.Column('tag_id', db.Integer, db.ForeignKey('tags.id'), primary_key=True),
 )
 
 likes = db.Table(
@@ -33,7 +33,7 @@ class Post(db.Model):
     title: Mapped[str] = mapped_column(sa.String(150))
     content: Mapped[str] = mapped_column(sa.Text)
     posted: Mapped[datetime] = mapped_column(
-        default=datetime.utcnow
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
     )
     category: Mapped[Optional[str]] = mapped_column(
         sa.Enum('news', 'publication', 'tech', 'other', name='post_category')
@@ -47,8 +47,10 @@ class Post(db.Model):
     liked_by: Mapped[list["User"]] = relationship(secondary=likes)
     bookmarked_by: Mapped[list["User"]] = relationship(secondary=bookmarks)
     comments: Mapped[list["Comment"]] = relationship(
-        back_populates="post", cascade="all, delete-orphan",
-        order_by="Comment.created_at")
+        back_populates="post",
+        cascade="all, delete-orphan",
+        order_by="Comment.created_at",
+    )
 
     def __repr__(self):
         return f'<Post(title={self.title})>'
@@ -56,6 +58,7 @@ class Post(db.Model):
 
 class Tag(db.Model):
     __tablename__ = 'tags'
+
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(db.String, unique=True, nullable=False)
     posts: Mapped[list["Post"]] = relationship(secondary=post_tags, back_populates="tags")
@@ -66,7 +69,9 @@ class Comment(db.Model):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     body: Mapped[str] = mapped_column(sa.String(500), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
+    )
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
     post_id: Mapped[int] = mapped_column(ForeignKey("posts.id"), nullable=False)
 
