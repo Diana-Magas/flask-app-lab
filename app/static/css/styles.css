@@ -360,3 +360,123 @@ section {
 .date-badge {
     font-size: 0.95rem;
 }
+/* Профіль соцмережі в єдиному стилі проєкту */
+.social-profile-card {
+    background: var(--warm-gray);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 1.5rem;
+}
+
+.social-banner {
+    height: 120px;
+    background: linear-gradient(120deg, var(--denim-dark), var(--denim));
+    border-bottom: 1px solid var(--line);
+}
+
+.social-profile-body {
+    padding: 0 1.5rem 1.5rem;
+}
+
+.social-profile-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: -52px;
+    margin-bottom: 0.75rem;
+}
+
+.social-avatar-wrap {
+    display: flex;
+    align-items: flex-end;
+    gap: 1rem;
+}
+
+.social-avatar {
+    width: 104px;
+    height: 104px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 4px solid var(--warm-gray);
+    background: var(--ivory);
+}
+
+.social-handle {
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.social-bio {
+    color: var(--chocolate);
+    margin-bottom: 1rem;
+}
+
+.social-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.92rem;
+}
+
+.social-stats a {
+    color: var(--chocolate);
+    text-decoration: none;
+}
+
+.social-stats a:hover {
+    color: var(--denim-dark);
+}
+
+/* Вкладки профілю під вашу палітру */
+.social-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 0.65rem;
+    margin-bottom: 1.25rem;
+}
+
+.social-tab-link {
+    color: var(--chocolate);
+    text-decoration: none;
+    padding: 0.4rem 0.9rem;
+    border-radius: 6px;
+    font-weight: 500;
+    border: 1px solid transparent;
+}
+
+.social-tab-link:hover {
+    background: var(--warm-gray);
+    color: var(--denim-dark);
+}
+
+.social-tab-link.active {
+    background: var(--warm-gray);
+    color: var(--chocolate);
+    border-color: var(--line);
+    border-bottom: 2px solid var(--denim);
+    font-weight: 600;
+}
+
+/* Картки постів та списків у профілі */
+.social-panel {
+    background: var(--warm-gray);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--denim);
+    border-radius: 6px;
+    padding: 1.1rem 1.25rem;
+}
+
+.social-panel+.social-panel {
+    margin-top: 0.85rem;
+}
+
+.social-panel:hover {
+    border-left-color: var(--denim-dark);
+}

@@ -1,0 +1,268 @@
+{% extends 'base.html' %} {% block title %}@{{ user.username }} — Профіль{%
+endblock %} {% block content %}
+<div class="container py-4">
+  <div class="card border-0 shadow-sm overflow-hidden mb-4">
+    <div
+      style="
+        height: 130px;
+        background: linear-gradient(120deg, #2c3e50, #4ca1af);
+      "
+    ></div>
+
+    <div class="card-body px-4 pb-4">
+      <div
+        class="d-flex flex-column flex-md-row align-items-md-end justify-content-between gap-3"
+        style="margin-top: -64px"
+      >
+        <div class="d-flex flex-column flex-sm-row align-items-sm-end gap-3">
+          {% if user.avatar == 'default.png' %}
+          <img
+            src="{{ url_for('static', filename='images/default.png') }}"
+            class="rounded-circle border border-4 border-white shadow-sm bg-white"
+            width="112"
+            height="112"
+            style="object-fit: cover"
+            alt="Аватар {{ user.username }}"
+          />
+          {% else %}
+          <img
+            src="{{ url_for('static', filename='uploads/avatars/' ~ user.avatar) }}"
+            class="rounded-circle border border-4 border-white shadow-sm bg-white"
+            width="112"
+            height="112"
+            style="object-fit: cover"
+            alt="Аватар {{ user.username }}"
+          />
+          {% endif %}
+
+          <div class="pt-1">
+            <div class="d-flex align-items-center flex-wrap gap-2">
+              <h1 class="h4 mb-0 fw-bold">{{ user.username }}</h1>
+              {% if user.is_admin %}
+              <span class="badge text-bg-dark">Admin</span>
+              {% endif %} {% if is_online %}
+              <span
+                class="badge rounded-pill text-bg-success-subtle text-success border border-success-subtle"
+              >
+                ● Онлайн
+              </span>
+              {% elif user.last_seen %}
+              <small class="text-muted">
+                Був(-ла) в мережі {{ user.last_seen.strftime('%d.%m.%Y %H:%M')
+                }}
+              </small>
+              {% endif %}
+            </div>
+            <div class="text-muted small">@{{ user.username }}</div>
+          </div>
+        </div>
+
+        <div class="d-flex gap-2">
+          {% if current_user.is_authenticated and current_user.id == user.id %}
+          <a
+            href="{{ url_for('users.edit_profile') }}"
+            class="btn btn-outline-primary btn-sm px-3"
+          >
+            Редагувати профіль
+          </a>
+          {% elif current_user.is_authenticated %} {% if is_following %}
+          <form
+            action="{{ url_for('users.unfollow_user', username=user.username) }}"
+            method="POST"
+            class="d-inline"
+          >
+            {% if csrf_token is defined %}
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            {% endif %}
+            <button type="submit" class="btn btn-outline-secondary btn-sm px-3">
+              Відписатися
+            </button>
+          </form>
+          {% else %}
+          <form
+            action="{{ url_for('users.follow_user', username=user.username) }}"
+            method="POST"
+            class="d-inline"
+          >
+            {% if csrf_token is defined %}
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            {% endif %}
+            <button type="submit" class="btn btn-primary btn-sm px-3">
+              Підписатися
+            </button>
+          </form>
+          {% endif %} {% endif %}
+        </div>
+      </div>
+
+      <p class="mt-3 mb-3 text-body">
+        {{ user.about_me or 'Користувач ще нічого не написав про себе.' }}
+      </p>
+
+      <div class="d-flex flex-wrap gap-4 pt-2 border-top small">
+        <a
+          href="{{ url_for('users.public_profile', username=user.username, tab='posts') }}"
+          class="text-decoration-none text-dark"
+        >
+          <strong class="fw-semibold"
+            >{{ posts_count | default(user.posts|length) }}</strong
+          >
+          <span class="text-muted">Постів</span>
+        </a>
+        <a
+          href="{{ url_for('users.public_profile', username=user.username, tab='followers') }}"
+          class="text-decoration-none text-dark"
+        >
+          <strong class="fw-semibold"
+            >{{ followers_count | default(user.followers|length) }}</strong
+          >
+          <span class="text-muted">Підписників</span>
+        </a>
+        <a
+          href="{{ url_for('users.public_profile', username=user.username, tab='following') }}"
+          class="text-decoration-none text-dark"
+        >
+          <strong class="fw-semibold"
+            >{{ following_count | default(user.followed|length) }}</strong
+          >
+          <span class="text-muted">Підписок</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <ul class="nav nav-tabs mb-4">
+    <li class="nav-item">
+      <a
+        class="nav-link {% if (tab | default('posts')) == 'posts' %}active{% endif %}"
+        href="{{ url_for('users.public_profile', username=user.username, tab='posts') }}"
+      >
+        Пости
+      </a>
+    </li>
+    {% if current_user.is_authenticated and current_user.id == user.id %}
+    <li class="nav-item">
+      <a
+        class="nav-link {% if tab == 'feed' %}active{% endif %}"
+        href="{{ url_for('users.public_profile', username=user.username, tab='feed') }}"
+      >
+        Моя стрічка
+      </a>
+    </li>
+    {% endif %}
+    <li class="nav-item">
+      <a
+        class="nav-link {% if tab == 'followers' %}active{% endif %}"
+        href="{{ url_for('users.public_profile', username=user.username, tab='followers') }}"
+      >
+        Підписники
+      </a>
+    </li>
+    <li class="nav-item">
+      <a
+        class="nav-link {% if tab == 'following' %}active{% endif %}"
+        href="{{ url_for('users.public_profile', username=user.username, tab='following') }}"
+      >
+        Підписки
+      </a>
+    </li>
+  </ul>
+
+  {% if tab in ['followers', 'following'] %} {% if users_tab %}
+  <div class="row g-3">
+    {% for member in users_tab %}
+    <div class="col-md-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div
+          class="card-body d-flex align-items-center justify-content-between gap-3"
+        >
+          <div class="d-flex align-items-center gap-3">
+            {% if member.avatar == 'default.png' %}
+            <img
+              src="{{ url_for('static', filename='images/default.png') }}"
+              class="rounded-circle"
+              width="48"
+              height="48"
+              style="object-fit: cover"
+              alt="avatar"
+            />
+            {% else %}
+            <img
+              src="{{ url_for('static', filename='uploads/avatars/' ~ member.avatar) }}"
+              class="rounded-circle"
+              width="48"
+              height="48"
+              style="object-fit: cover"
+              alt="avatar"
+            />
+            {% endif %}
+            <div>
+              <a
+                href="{{ url_for('users.public_profile', username=member.username) }}"
+                class="fw-semibold text-decoration-none"
+              >
+                {{ member.username }}
+              </a>
+              <div
+                class="text-muted small text-truncate"
+                style="max-width: 240px"
+              >
+                {{ member.about_me or 'Без опису' }}
+              </div>
+            </div>
+          </div>
+          <a
+            href="{{ url_for('users.public_profile', username=member.username) }}"
+            class="btn btn-sm btn-outline-secondary"
+          >
+            Профіль
+          </a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card border-0 shadow-sm">
+    <div class="card-body text-center text-muted py-5">Список порожній.</div>
+  </div>
+  {% endif %} {% else %} {% set items = posts if posts is defined else
+  user.posts %} {% if items %}
+  <div class="d-flex flex-column gap-3">
+    {% for post in items %}
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <a
+            href="{{ url_for('users.public_profile', username=post.user.username) }}"
+            class="fw-semibold text-decoration-none"
+          >
+            @{{ post.user.username }}
+          </a>
+          {% if post.posted is defined and post.posted %}
+          <small class="text-muted"
+            >{{ post.posted.strftime('%d.%m.%Y %H:%M') }}</small
+          >
+          {% endif %}
+        </div>
+        {% if post.title is defined and post.title %}
+        <h2 class="h6 fw-bold">{{ post.title }}</h2>
+        {% endif %}
+        <p class="mb-0">
+          {{ post.body if post.body is defined else post.content }}
+        </p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card border-0 shadow-sm">
+    <div class="card-body text-center text-muted py-5">
+      {% if tab == 'feed' %} У стрічці поки немає дописів. Підпишіться на інших
+      користувачів або створіть власний пост. {% else %} Поки що немає жодного
+      поста. {% endif %}
+    </div>
+  </div>
+  {% endif %} {% endif %}
+</div>
+{% endblock %}
