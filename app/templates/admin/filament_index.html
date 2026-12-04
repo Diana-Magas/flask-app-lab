@@ -1,35 +1,8 @@
 {% extends 'base.html' %} {% block css %}
-<style>
-  .filament-card {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 14px;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-  }
-  .filament-kpi-label {
-    font-size: 0.78rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: #64748b;
-  }
-  .filament-kpi-value {
-    font-size: 1.75rem;
-    font-weight: 700;
-    line-height: 1.15;
-    color: #0f172a;
-  }
-  .filament-badge-amber {
-    background-color: #fef3c7;
-    color: #92400e;
-    border: 1px solid #fde68a;
-  }
-  .filament-badge-emerald {
-    background-color: #d1fae5;
-    color: #065f46;
-    border: 1px solid #a7f3d0;
-  }
-</style>
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/filament_admin.css') }}"
+/>
 {% endblock %} {% block content %}
 <div
   id="filamentAnalyticsData"
@@ -45,7 +18,7 @@
 >
   <div>
     <span class="badge filament-badge-amber rounded-pill px-3 py-1 mb-1">
-      Filament-style Dashboard
+      Filament Admin
     </span>
     <h1 class="h3 fw-bold mb-0">Панель керування</h1>
   </div>
@@ -58,7 +31,7 @@
     </a>
     <a
       href="{{ url_for('user.index_view') }}"
-      class="btn btn-outline-primary btn-sm"
+      class="btn btn-outline-secondary btn-sm"
     >
       Користувачі
     </a>
@@ -167,7 +140,7 @@
       </div>
       <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
-          <thead class="table-light">
+          <thead>
             <tr>
               <th>Заголовок</th>
               <th>Автор</th>
@@ -183,7 +156,7 @@
                 {{ p.user.username if p.user else '—' }}
               </td>
               <td>
-                <span class="badge bg-light text-dark border"
+                <span class="badge filament-badge-amber"
                   >{{ p.category or 'other' }}</span
                 >
               </td>
@@ -221,7 +194,7 @@
       </div>
       <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
-          <thead class="table-light">
+          <thead>
             <tr>
               <th>Користувач</th>
               <th>Роль</th>
@@ -285,10 +258,10 @@
             {
               label: "Кількість постів",
               data: dailyCounts,
-              backgroundColor: "rgba(217, 119, 6, 0.75)",
+              backgroundColor: "rgba(217, 119, 6, 0.78)",
               borderColor: "rgb(180, 83, 9)",
               borderWidth: 1,
-              borderRadius: 6,
+              borderRadius: 8,
             },
           ],
         },
