@@ -6,20 +6,35 @@
 />
 {% endblock %} {% block content %}
 <div class="card post-form mx-auto">
-  <div class="card-header"><h4 class="mb-0">{{ heading }}</h4></div>
+  <div class="card-header">
+    <h4 class="mb-0">{{ heading }}</h4>
+  </div>
+
   <div class="card-body">
-    <form method="POST" novalidate>
+    <form method="POST" enctype="multipart/form-data" novalidate>
       {{ form.hidden_tag() }} {{ render_field(form.title) }} {{
-      render_field(form.content) }} {{ render_field(form.is_active) }} {{
+      render_field(form.content) }} {{ render_field(form.image) }} {% if post is
+      defined and post and post.image %}
+      <div class="mb-3">
+        <div class="small text-muted mb-1">Поточне фото:</div>
+        <img
+          src="{{ url_for('static', filename='uploads/posts/' ~ post.image) }}"
+          alt="{{ post.title }}"
+          class="img-thumbnail"
+          style="max-height: 160px; object-fit: cover"
+        />
+      </div>
+      {% endif %} {{ render_field(form.is_active) }} {{
       render_field(form.publish_date) }} {{ render_field(form.category) }} {{
       render_field(form.author_id) }} {{ render_field(form.tags) }} {{
       form.submit(class="btn btn-primary") }}
     </form>
   </div>
+
   <div class="card-footer">
-    <a href="{{ url_for('posts.all_posts') }}" class="btn btn-secondary"
-      >Return to Posts</a
-    >
+    <a href="{{ url_for('posts.all_posts') }}" class="btn btn-secondary">
+      Return to Posts
+    </a>
   </div>
 </div>
 {% endblock %}

@@ -71,9 +71,7 @@ endblock %} {% block content %}
             method="POST"
             class="d-inline"
           >
-            {% if csrf_token is defined %}
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-            {% endif %}
+            {{ empty_form.hidden_tag() }}
             <button type="submit" class="btn btn-outline-secondary btn-sm px-3">
               Відписатися
             </button>
@@ -84,9 +82,7 @@ endblock %} {% block content %}
             method="POST"
             class="d-inline"
           >
-            {% if csrf_token is defined %}
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-            {% endif %}
+            {{ empty_form.hidden_tag() }}
             <button type="submit" class="btn btn-primary btn-sm px-3">
               Підписатися
             </button>
@@ -263,6 +259,8 @@ endblock %} {% block content %}
       поста. {% endif %}
     </div>
   </div>
-  {% endif %} {% endif %}
+  {% endif %} {% endif %} {% if pagination and pagination.pages > 1 and tab not
+  in ['followers', 'following'] %} {% include 'users/_pagination.html' %} {%
+  endif %}
 </div>
 {% endblock %}

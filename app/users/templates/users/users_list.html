@@ -17,7 +17,14 @@
       {% for user in users %}
       <tr>
         <td>{{ user.id }}</td>
-        <td>{{ user.username }}</td>
+        <td>
+          <a
+            href="{{ url_for('users.public_profile', username=user.username) }}"
+            class="fw-semibold text-decoration-none"
+          >
+            {{ user.username }}
+          </a>
+        </td>
         <td>{{ user.email }}</td>
       </tr>
       {% endfor %}

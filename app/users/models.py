@@ -78,10 +78,18 @@ class User(db.Model, UserMixin):
 
     def followed_posts(self):
         """Запит стрічки: пости підписок і власні."""
-        from app.products.models import Post
+        from app.posts.models import Post
+
         followed_ids = sa.select(follows.c.followed_id).where(
-            follows.c.follower_id == self.id)
-        return (sa.select(Post)
-                .where(sa.or_(Post.user_id.in_(followed_ids),
-                              Post.user_id == self.id))
-                .order_by(Post.posted.desc()))
+            follows.c.follower_id == self.id
+        )
+        return (
+            sa.select(Post)
+            .where(
+                sa.or_(
+                    Post.user_id.in_(followed_ids),
+                    Post.user_id == self.id,
+                )
+            )
+            .order_by(Post.posted.desc())
+        )

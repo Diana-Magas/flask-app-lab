@@ -61,7 +61,7 @@ def create_app(config_name='development'):
     from .products.models import Product
 
     from .posts import post_bp
-    app.register_blueprint(post_bp, url_prefix='/post')
+    app.register_blueprint(post_bp, url_prefix='/posts')
     from .posts.models import Post, Tag
 
     @app.errorhandler(404)

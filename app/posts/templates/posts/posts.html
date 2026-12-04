@@ -6,35 +6,58 @@
 {% endblock %} {% block content %}
 <h1 class="posts-heading">Пости</h1>
 
-<a href="{{ url_for('posts.add_post') }}" class="btn btn-primary mb-4"
-  >Додати Пост</a
->
+<a href="{{ url_for('posts.add_post') }}" class="btn btn-primary mb-4">
+  Додати Пост
+</a>
 
 <div class="row">
   {% for post in posts %}
   <div class="col-md-4 mb-3">
     <div class="card post-card h-100">
+      {% if post.image %}
+      <img
+        src="{{ url_for('static', filename='uploads/posts/' ~ post.image) }}"
+        class="card-img-top"
+        alt="{{ post.title }}"
+        height="150"
+        style="object-fit: cover"
+      />
+      {% else %}
       <img
         src="{{ url_for('posts.static', filename='img/default.jpg') }}"
         class="card-img-top"
-        alt="post"
+        alt="Зображення відсутнє"
         height="150"
+        style="object-fit: cover"
       />
+      {% endif %}
+
       <div class="card-body">
         <h5 class="card-title">{{ post.title }}</h5>
+
         <p class="card-text small text-muted">
-          Category: {{ post.category or '—' }} · {{
+          {% if post.user %}
+          <a
+            href="{{ url_for('users.public_profile', username=post.user.username) }}"
+            class="text-decoration-none fw-medium"
+          >
+            @{{ post.user.username }}
+          </a>
+          · {% endif %} Category: {{ post.category or '—' }} · {{
           post.posted.strftime('%d.%m.%Y %H:%M') }}
         </p>
+
         <p class="card-text">
           {{ post.content[:100] }}{% if post.content|length > 100 %}...{% endif
           %}
         </p>
+
         <a
           href="{{ url_for('posts.detail_post', id=post.id) }}"
           class="btn btn-outline-primary btn-sm"
-          >Перегллянути Пост</a
         >
+          Переглянути Пост
+        </a>
       </div>
     </div>
   </div>

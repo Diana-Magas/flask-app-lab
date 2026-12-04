@@ -17,7 +17,7 @@
       </button>
 
       <div class="collapse navbar-collapse" id="mainNav">
-        <ul class="navbar-nav ms-auto align-items-lg-center">
+        <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
           <li class="nav-item">
             <a
               class="nav-link {% if request.endpoint == 'home' %}active{% endif %}"
@@ -56,21 +56,31 @@
             >
           </li>
           <li class="nav-item">
-            {# Закоментовано дублікат:
             <a
-              class="nav-link {% if request.endpoint == 'users.account' %}active{% endif %}"
-              href="{{ url_for('users.account') }}"
-              ><i class="bi bi-person-circle"></i> Профіль</a
-            >
-            #}
-            <a
-              class="nav-link {% if request.endpoint == 'users.public_profile' and request.view_args.get('username') == current_user.username %}active{% endif %}"
+              class="nav-link d-flex align-items-center gap-1 {% if request.endpoint == 'users.public_profile' and request.view_args.get('username') == current_user.username and request.args.get('tab') != 'feed' %}active{% endif %}"
               href="{{ url_for('users.public_profile', username=current_user.username) }}"
-              ><i class="bi bi-person-circle"></i> Профіль</a
             >
+              <i class="bi bi-person-circle"></i>
+              <span>Профіль</span>
+            </a>
           </li>
+          <li class="nav-item">
+            <a
+              class="nav-link d-flex align-items-center gap-1 {% if request.endpoint == 'users.public_profile' and request.view_args.get('username') == current_user.username and request.args.get('tab') == 'feed' %}active{% endif %}"
+              href="{{ url_for('users.public_profile', username=current_user.username, tab='feed') }}"
+            >
+              <i class="bi bi-newspaper"></i>
+              <span>Стрічка</span>
+            </a>
+          </li>
+
           <li class="nav-item ms-lg-2">
-            <form method="POST" action="{{ url_for('users.logout') }}">
+            <form
+              method="POST"
+              action="{{ url_for('users.logout') }}"
+              class="m-0"
+            >
+              {{ empty_form.hidden_tag() }}
               <button type="submit" class="btn btn-outline-danger btn-sm">
                 Вихід
               </button>
